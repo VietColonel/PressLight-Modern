@@ -26,6 +26,8 @@ def parse_args():
     parser.add_argument("-uniform", action="store_true",default=False)
     parser.add_argument("-jinan", action="store_true",default=False)
     parser.add_argument("-beaver", action="store_true",default=False)
+    parser.add_argument("-newyork", action="store_true",default=False)
+    parser.add_argument("--rounds", type=int, default=0)
 
     parser.add_argument("--mode", type=int,default=3)
 
@@ -113,37 +115,34 @@ def main(args = None):
         traffic_file_list = ["anon_1_5_700_0.6_beaver.json"]
         num_rounds = 500
         # transfer = True
+    elif args.newyork or args.road_net == "16_1":
+        args.road_net = "16_1"
+        traffic_file_list = ["anon_16_1_300_newyork_real_1.json",
+                             "anon_16_1_300_newyork_real_2.json",
+                             "anon_16_1_300_newyork_real_3.json",
+                             "anon_16_1_300_newyork_real_4.json"]
+        args.lane = 3
+        num_rounds = 200
+    elif args.road_net == '3_3':
+        traffic_file_list = [ENVIRONMENT + "_" + args.road_net + "_%d_%s_synthetic.json" % (v, r) for v in [300,500,700] for r in
+                             [0.3, 0.6]]
+        args.lane = 3
+        num_rounds = 300
     elif args.all:
         traffic_file_list = []
         # traffic_file_list = [ENVIRONMENT+"_"+road_net+"_%d_%s.json" %(v,r) for v in [300,700] for r in [0.3,0.6]]
         traffic_file_list.extend([ENVIRONMENT+"_"+args.road_net+"_%d_%s_uni.json" %(v,r) for v in [300,700] for r in [0.3,0.6]])
         num_rounds = 500
     elif args.syn:
-        # separate_test = True
-        # sparse_test = True
-        # traffic_file_list = [ENVIRONMENT + "_" + road_net + "_%d_%s_%d" % (v, r, j) for v in [500, 700] for r in
-        #                      [0.3, 0.6] for j in [1, 3]]
-        # cnt = 10800
         traffic_file_list = [ENVIRONMENT + "_" + args.road_net + "_%d_%s_synthetic.json" % (v, r) for v in [300,700] for r in
                              [0.3,0.6]]
-        # road_net = "3_3"
         args.lane = 3
         num_rounds = 300
-        # transfer = True
-    elif args.road_net == '3_3':
-        traffic_file_list = [ENVIRONMENT + "_" + args.road_net + "_%d_%s.json" % (v, r) for v in [300,500,700] for r in
-                             [0.6]]
-        args.lane = 1
-        num_rounds = 700
-    elif args.road_net == "16_1":
-        traffic_file_list = ["anon_16_1_300_newyork_real_3.json",
-                             "anon_16_1_300_newyork_real_2.json",
-                             "anon_16_1_300_newyork_real_1.json",
-                             "anon_16_1_300_newyork_real_4.json"]
-        args.lane = 3
-        num_rounds = 700
     else:
         traffic_file_list = ["{0}_{1}_{2}_{3}.json".format(ENVIRONMENT, args.road_net, args.volume, args.suffix)]
+
+    if args.rounds > 0:
+        num_rounds = args.rounds
 
     NUM_COL = int(args.road_net.split('_')[0])
     NUM_ROW = int(args.road_net.split('_')[1])
@@ -376,7 +375,7 @@ def main(args = None):
 
 
         print(traffic_file)
-        prefix_intersections = str(args.road_net)
+        prefix_intersections = "NewYork" if str(args.road_net) == "16_1" else str(args.road_net)
         dic_path_extra = {
             "PATH_TO_MODEL": os.path.join("model", args.memo, traffic_file + "_" + time.strftime('%m_%d_%H_%M_%S', time.localtime(time.time()))),
             "PATH_TO_WORK_DIRECTORY": os.path.join("records", args.memo, traffic_file + "_" + time.strftime('%m_%d_%H_%M_%S', time.localtime(time.time()))),

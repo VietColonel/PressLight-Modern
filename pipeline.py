@@ -369,20 +369,23 @@ class Pipeline:
             try:
                 record_dir = os.path.join(self.dic_path["PATH_TO_WORK_DIRECTORY"], "test_round", "round_"+str(cnt_round))
                 ave_duration_all = []
-                for inter_id in range(self.dic_traffic_env_conf['NUM_INTERSECTIONS']):
-                    df = pd.read_csv(os.path.join(record_dir, f"vehicle_inter_{inter_id}.csv"),
-                                     sep=',', header=0, dtype={0: str, 1: float, 2: float},
-                                     names=["vehicle_id", "enter_time", "leave_time"])
-                    duration = df["leave_time"].values - df["enter_time"].values
-                    ave_duration = np.mean([t for t in duration if not isnan(t)])
-                    ave_duration_all.append(ave_duration)
-                final_duration = np.mean(ave_duration_all)
-                metrics_file = os.path.join(self.dic_path["PATH_TO_WORK_DIRECTORY"], "metrics_log.csv")
-                with open(metrics_file, "a") as f_metric:
-                    if cnt_round == 0:
-                        f_metric.write("round,travel_time\n")
-                    f_metric.write(f"{cnt_round},{final_duration}\n")
-                print(f"--- Round {cnt_round} Average Travel Time: {final_duration:.2f}s ---")
+                for csv_file in os.listdir(record_dir):
+                    if csv_file.startswith("vehicle_inter_") and csv_file.endswith(".csv"):
+                        df = pd.read_csv(os.path.join(record_dir, csv_file),
+                                         sep=',', header=0, dtype={0: str, 1: float, 2: float},
+                                         names=["vehicle_id", "enter_time", "leave_time"])
+                        duration = df["leave_time"].values - df["enter_time"].values
+                        valid_durations = [t for t in duration if not isnan(t)]
+                        if valid_durations:
+                            ave_duration_all.append(np.mean(valid_durations))
+                if ave_duration_all:
+                    final_duration = np.mean(ave_duration_all)
+                    metrics_file = os.path.join(self.dic_path["PATH_TO_WORK_DIRECTORY"], "metrics_log.csv")
+                    with open(metrics_file, "a") as f_metric:
+                        if cnt_round == 0:
+                            f_metric.write("round,travel_time\n")
+                        f_metric.write(f"{cnt_round},{final_duration}\n")
+                    print(f"--- Round {cnt_round} Average Travel Time: {final_duration:.2f}s ---")
             except Exception as e:
                 print("Could not log metrics:", e)
 
