@@ -1,7 +1,9 @@
+import os
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+
 import config
 import copy
 from pipeline import Pipeline
-import os
 import time
 from multiprocessing import Process
 import argparse

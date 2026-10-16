@@ -867,20 +867,14 @@ class AnonEnv:
         #self.log_phase()
 
     def load_roadnet(self, roadnetFile=None):
-        print("Start load roadnet")
-        start_time = time.time()
         if not roadnetFile:
             roadnetFile = "roadnet_1_1.json"
         self.eng.load_roadnet(os.path.join(self.path_to_work_directory, roadnetFile))
-        print("successfully load roadnet:{0}, time: {1}".format(roadnetFile,time.time()-start_time))
 
     def load_flow(self, flowFile=None):
-        print("Start load flowFile")
-        start_time = time.time()
         if not flowFile:
             flowFile = "flow_1_1.json"
         self.eng.load_flow(os.path.join(self.path_to_work_directory, flowFile))
-        print("successfully load flowFile: {0}, time: {1}".format(flowFile, time.time()-start_time))
 
     def _check_episode_done(self, list_state):
 
@@ -962,11 +956,8 @@ class AnonEnv:
             start = batch
             stop = min(batch + batch_size, len(self.list_intersection))
             p = Process(target=self.batch_log, args=(start,stop))
-            print("before")
             p.start()
-            print("end")
             process_list.append(p)
-        print("before join")
 
         for t in process_list:
             t.join()
@@ -1166,7 +1157,6 @@ class AnonEnv:
         return np.sqrt(np.sum((a-b)**2))
 
     def end_sumo(self):
-        print("anon process end")
         pass
 
 if __name__ == '__main__':

@@ -1,5 +1,7 @@
-import json
 import os
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+
+import json
 import shutil
 import xml.etree.ElementTree as ET
 from generator import Generator
@@ -191,9 +193,11 @@ class Pipeline:
                               dic_traffic_env_conf=dic_traffic_env_conf,
                               best_round=best_round
                               )
-        print("make generator")
+        if dic_exp_conf.get("VERBOSE", False):
+            print("make generator")
         generator.generate()
-        print("generator_wrapper end")
+        if dic_exp_conf.get("VERBOSE", False):
+            print("generator_wrapper end")
         return
 
     def updater_wrapper(self, cnt_round, dic_agent_conf, dic_exp_conf, dic_traffic_env_conf, dic_path, best_round=None, bar_round=None):
@@ -210,7 +214,8 @@ class Pipeline:
 
         updater.load_sample_for_agents()
         updater.update_network_for_agents()
-        print("updater_wrapper end")
+        if dic_exp_conf.get("VERBOSE", False):
+            print("updater_wrapper end")
         return
 
     def downsample(self, path_to_log, i):
