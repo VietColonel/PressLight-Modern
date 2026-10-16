@@ -28,6 +28,7 @@ def parse_args():
     parser.add_argument("-beaver", action="store_true",default=False)
     parser.add_argument("-newyork", action="store_true",default=False)
     parser.add_argument("--rounds", type=int, default=0)
+    parser.add_argument("--verbose", action="store_true", default=False)
 
     parser.add_argument("--mode", type=int,default=3)
 
@@ -134,8 +135,9 @@ def main(args = None):
         traffic_file_list.extend([ENVIRONMENT+"_"+args.road_net+"_%d_%s_uni.json" %(v,r) for v in [300,700] for r in [0.3,0.6]])
         num_rounds = 500
     elif args.syn:
-        traffic_file_list = [ENVIRONMENT + "_" + args.road_net + "_%d_%s_synthetic.json" % (v, r) for v in [300,700] for r in
-                             [0.3,0.6]]
+        volumes = [args.volume] if args.volume in [200, 500] else [300, 700]
+        traffic_file_list = [ENVIRONMENT + "_" + args.road_net + "_%d_%s_synthetic.json" % (v, r) for v in volumes for r in
+                             [0.3, 0.6]]
         args.lane = 3
         num_rounds = 300
     else:
@@ -178,7 +180,8 @@ def main(args = None):
             "PRETRAIN_NUM_GENERATORS": 15,
 
             "AGGREGATE": False,
-            "DEBUG": False,
+            "DEBUG": args.verbose,
+            "VERBOSE": args.verbose,
             "EARLY_STOP": False,
             "SPARSE_TEST": sparse_test,
         }
@@ -205,7 +208,8 @@ def main(args = None):
             "ACTION_PATTERN": "set",
             "MEASURE_TIME": 10,
             "IF_GUI": args.gui,
-            "DEBUG": False,
+            "DEBUG": args.verbose,
+            "VERBOSE": args.verbose,
             "TOP_K_ADJACENCY": 4,
 
             "SIMULATOR_TYPE": ENVIRONMENT,
@@ -414,14 +418,9 @@ def main(args = None):
         for i in range(0, len(process_list), n_workers):
             i_max = min(len(process_list), i + n_workers)
             for j in range(i, i_max):
-                print(j)
-                print("start_traffic")
                 process_list[j].start()
-                print("after_traffic")
             for k in range(i, i_max):
-                print("traffic to join", k)
                 process_list[k].join()
-                print("traffic finish join", k)
 
 
 if __name__ == "__main__":

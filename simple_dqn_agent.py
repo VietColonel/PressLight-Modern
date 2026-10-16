@@ -55,8 +55,10 @@ class SimpleDQNAgent(NetworkAgent):
         network = Model(inputs=[dic_input_node[feature_name]
                                 for feature_name in self.dic_traffic_env_conf["LIST_STATE_FEATURE"]],
                         outputs=q_values)
-        network.compile(optimizer=RMSprop(lr=self.dic_agent_conf["LEARNING_RATE"]),
+        network.compile(optimizer=RMSprop(learning_rate=self.dic_agent_conf["LEARNING_RATE"]),
                         loss=self.dic_agent_conf["LOSS_FUNCTION"])
-        network.summary()
+
+        if self.dic_traffic_env_conf.get("VERBOSE", False) or self.dic_traffic_env_conf.get("DEBUG", False):
+            network.summary()
 
         return network

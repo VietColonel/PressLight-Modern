@@ -1,4 +1,9 @@
 
+import os
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+import warnings
+warnings.filterwarnings('ignore')
+
 import tensorflow as tf
 gpus = tf.config.list_physical_devices('GPU')
 if gpus:
@@ -6,7 +11,7 @@ if gpus:
         for gpu in gpus:
             tf.config.experimental.set_memory_growth(gpu, True)
     except RuntimeError as e:
-        print(e)
+        pass
 import numpy as np
 from keras.layers import Input, Dense, Conv2D, Flatten, BatchNormalization, Activation, Multiply, Add
 from keras.models import Model, model_from_json, load_model
@@ -167,19 +172,16 @@ class NetworkAgent(Agent):
         if file_path == None:
             file_path = self.dic_path["PATH_TO_MODEL"]
         self.q_network = load_model(os.path.join(file_path, "%s.h5" % file_name), custom_objects={"Selector": Selector})
-        print("succeed in loading model %s"%file_name)
 
     def load_network_transfer(self, file_name, file_path=None):
         if file_path == None:
             file_path = self.dic_path["PATH_TO_TRANSFER_MODEL"]
         self.q_network = load_model(os.path.join(file_path, "%s.h5" % file_name), custom_objects={"Selector": Selector})
-        print("succeed in loading model %s"%file_name)
 
     def load_network_bar(self, file_name, file_path=None):
         if file_path == None:
             file_path = self.dic_path["PATH_TO_MODEL"]
         self.q_network_bar = load_model(os.path.join(file_path, "%s.h5" % file_name), custom_objects={"Selector": Selector})
-        print("succeed in loading model %s"%file_name)
 
     def save_network(self, file_name):
         self.q_network.save(os.path.join(self.dic_path["PATH_TO_MODEL"], "%s.h5" % file_name))
@@ -203,7 +205,7 @@ class NetworkAgent(Agent):
         network_weights = network_copy.get_weights()
         network = model_from_json(network_structure, custom_objects={"Selector": Selector})
         network.set_weights(network_weights)
-        network.compile(optimizer=RMSprop(lr=self.dic_agent_conf["LEARNING_RATE"]),
+        network.compile(optimizer=RMSprop(learning_rate=self.dic_agent_conf["LEARNING_RATE"]),
                         loss=self.dic_agent_conf["LOSS_FUNCTION"])
         return network
 
@@ -211,17 +213,14 @@ class NetworkAgent(Agent):
     def prepare_Xs_Y(self, memory, dic_exp_conf):
 
         ind_end = len(memory)
-        print("memory size before forget: {0}".format(ind_end))
         # use all the samples to pretrain, i.e., without forgetting
         if dic_exp_conf["PRETRAIN"] or dic_exp_conf["AGGREGATE"]:
             sample_slice = memory
         elif self.dic_agent_conf["PRIORITY"]:
-            print("priority")
             sample_slice = []
             num_sample_list = [int(self.dic_agent_conf["MAX_MEMORY_LEN"] * 1 / 4),]*4
             for i in range(ind_end-1,-1,-1):
                 one_sample = memory[i]
-                print(one_sample)
                 one_sample_lane_num_vehicle = one_sample[0]['lane_num_vehicle']
                 num_veh = max(np.array(one_sample_lane_num_vehicle))
                 interval_id = num_veh // 10
@@ -231,7 +230,6 @@ class NetworkAgent(Agent):
 
                 if np.sum(np.array(num_sample_list)) == 0:
                     break
-            print("end_priority", num_sample_list)
             sample_size = min(self.dic_agent_conf["SAMPLE_SIZE"],len(sample_slice))
             sample_slice = random.sample(sample_slice,sample_size)
             pkl.dump(sample_slice, file=open(
@@ -242,12 +240,10 @@ class NetworkAgent(Agent):
         else:
             ind_sta = max(0, ind_end - self.dic_agent_conf["MAX_MEMORY_LEN"])
             memory_after_forget = memory[ind_sta: ind_end]
-            print("memory size after forget:", len(memory_after_forget))
 
             # sample the memory
             sample_size = min(self.dic_agent_conf["SAMPLE_SIZE"], len(memory_after_forget))
             sample_slice = random.sample(memory_after_forget, sample_size)
-            print("memory samples number:", sample_size)
 
         dic_state_feature_arrays = {}
         for feature_name in self.dic_traffic_env_conf["LIST_STATE_FEATURE"]:
@@ -341,6 +337,7 @@ class NetworkAgent(Agent):
         early_stopping = EarlyStopping(
             monitor='val_loss', patience=self.dic_agent_conf["PATIENCE"], verbose=0, mode='min')
 
+        verbose = 2 if (dic_exp_conf.get("VERBOSE", False) or dic_exp_conf.get("DEBUG", False)) else 0
         hist = self.q_network.fit(self.Xs, self.Y, batch_size=batch_size, epochs=epochs,
                                   shuffle=False,
-                                  verbose=0, validation_split=0.3, callbacks=[early_stopping])
+                                  verbose=verbose, validation_split=0.3, callbacks=[early_stopping])
