@@ -271,12 +271,10 @@ class Pipeline:
 
         # trainf
         for cnt_round in tqdm(range(self.dic_exp_conf["NUM_ROUNDS"]), desc="Training Rounds"):
-            print("round %d starts" % cnt_round)
             round_start_time = time.time()
 
             process_list = []
 
-            print("==============  generator =============")
             generator_start_time = time.time()
             if multi_process:
                 for cnt_gen in range(self.dic_exp_conf["NUM_GENERATORS"]):
@@ -284,17 +282,10 @@ class Pipeline:
                                 args=(cnt_round, cnt_gen, self.dic_path, self.dic_exp_conf,
                                       self.dic_agent_conf, self.dic_traffic_env_conf, best_round)
                                 )
-                    print("before")
                     p.start()
-                    print("end")
                     process_list.append(p)
-                print("before join")
-                for i in range(len(process_list)):
-                    p = process_list[i]
-                    print("generator %d to join" % i)
+                for p in process_list:
                     p.join()
-                    print("generator %d finish join" % i)
-                print("end join")
             else:
                 for cnt_gen in range(self.dic_exp_conf["NUM_GENERATORS"]):
                     self.generator_wrapper(cnt_round=cnt_round,
@@ -306,10 +297,8 @@ class Pipeline:
                                            best_round=best_round)
             generator_end_time = time.time()
             generator_total_time = generator_end_time - generator_start_time
-            print("==============  make samples =============")
-            # make samples and determine which samples are good
-            making_samples_start_time = time.time()
 
+            making_samples_start_time = time.time()
             train_round = os.path.join(self.dic_path["PATH_TO_WORK_DIRECTORY"], "train_round")
             if not os.path.exists(train_round):
                 os.makedirs(train_round)
@@ -318,12 +307,9 @@ class Pipeline:
                                  dic_traffic_env_conf=self.dic_traffic_env_conf)
             cs.make_reward_for_system()
 
-
-            # EvaluateSample()
             making_samples_end_time = time.time()
             making_samples_total_time = making_samples_end_time - making_samples_start_time
 
-            print("==============  update network =============")
             update_network_start_time = time.time()
             if self.dic_exp_conf["MODEL_NAME"] in self.dic_exp_conf["LIST_MODEL_NEED_TO_UPDATE"]:
                 if multi_process:
@@ -336,9 +322,7 @@ class Pipeline:
                                       best_round,
                                       bar_round))
                     p.start()
-                    print("update to join")
                     p.join()
-                    print("update finish join")
                 else:
                     self.updater_wrapper(cnt_round=cnt_round,
                                          dic_agent_conf=self.dic_agent_conf,
@@ -356,7 +340,6 @@ class Pipeline:
             update_network_end_time = time.time()
             update_network_total_time = update_network_end_time - update_network_start_time
 
-            print("==============  test evaluation =============")
             test_evaluation_start_time = time.time()
             if multi_process:
                 p = Process(target=model_test.test,
@@ -385,31 +368,30 @@ class Pipeline:
                         if cnt_round == 0:
                             f_metric.write("round,travel_time\n")
                         f_metric.write(f"{cnt_round},{final_duration}\n")
-                    print(f"--- Round {cnt_round} Average Travel Time: {final_duration:.2f}s ---")
             except Exception as e:
                 print("Could not log metrics:", e)
 
             test_evaluation_end_time = time.time()
             test_evaluation_total_time = test_evaluation_end_time - test_evaluation_start_time
 
-            print('==============  early stopping =============')
             if self.dic_exp_conf["EARLY_STOP"]:
                 flag = self.early_stopping(self.dic_path, cnt_round)
                 if flag == 1:
-                    print("early stopping!")
-                    print("training ends at round %s" % cnt_round)
+                    print(f"Early stopping at round {cnt_round}!")
                     break
 
-            print("Generator time: ",generator_total_time)
-            print("Making samples time:", making_samples_total_time)
-            print("update_network time:", update_network_total_time)
-            print("test_evaluation time:", test_evaluation_total_time)
+            scenario_name = os.path.basename(self.dic_path["PATH_TO_WORK_DIRECTORY"]).split(".json")[0]
+            total_rounds = self.dic_exp_conf["NUM_ROUNDS"]
+            round_time = time.time() - round_start_time
 
-            print("round {0} ends, total_time: {1}".format(cnt_round, time.time()-round_start_time))
-            f_time = open(os.path.join(self.dic_path["PATH_TO_WORK_DIRECTORY"],"running_time.csv"),"a")
-            f_time.write("{0}\t{1}\t{2}\t{3}\t{4}\n".format(generator_total_time,making_samples_total_time,
-                                                          update_network_total_time,test_evaluation_total_time,
-                                                          time.time()-round_start_time))
-            f_time.close()
+            if 'final_duration' in locals() and final_duration is not None:
+                print(f"[{scenario_name}] Finished Round {cnt_round + 1}/{total_rounds} | Avg Travel Time: {final_duration:.2f}s | Round Time: {round_time:.1f}s")
+            else:
+                print(f"[{scenario_name}] Finished Round {cnt_round + 1}/{total_rounds} | Round Time: {round_time:.1f}s")
+
+            with open(os.path.join(self.dic_path["PATH_TO_WORK_DIRECTORY"], "running_time.csv"), "a") as f_time:
+                f_time.write("{0}\t{1}\t{2}\t{3}\t{4}\n".format(generator_total_time, making_samples_total_time,
+                                                                 update_network_total_time, test_evaluation_total_time,
+                                                                 round_time))
 
 
