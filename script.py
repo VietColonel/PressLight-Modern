@@ -10,6 +10,10 @@ def get_traffic_volume(traffic_file):
 
     
     elif "anon" in traffic_file:
+        for part in traffic_file.split('_'):
+            clean = part.split('.')[0]
+            if clean.isdigit() and int(clean) >= 50:
+                return int(clean)
         return int(traffic_file.split('_')[3].split('.')[0])
 
     

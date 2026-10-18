@@ -137,7 +137,7 @@ def main(args = None):
         traffic_file_list.extend([ENVIRONMENT+"_"+args.road_net+"_%d_%s_uni.json" %(v,r) for v in [300,700] for r in [0.3,0.6]])
         num_rounds = 500
     elif args.syn:
-        volumes = [args.volume] if args.volume in [200, 500] else [300, 700]
+        volumes = [args.volume] if args.volume > 0 else [300, 700]
         traffic_file_list = [ENVIRONMENT + "_" + args.road_net + "_%d_%s_synthetic.json" % (v, r) for v in volumes for r in
                              [0.3, 0.6]]
         args.lane = 3
