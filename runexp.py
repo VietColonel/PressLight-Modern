@@ -40,6 +40,7 @@ def parse_args():
     parser.add_argument("--workers",type=int, default=8)
     parser.add_argument("-onemodel",action="store_true", default=False)
     parser.add_argument("--visible_gpu", type=str, default="")
+    parser.add_argument("--g2p", action="store_true", default=False, help="Enable G2P truncated queue pressure")
     PRETRAIN=False
 
     return parser.parse_args()
@@ -221,6 +222,7 @@ def main(args = None):
 
             "NEIGHBOR": False,
             "MODEL_NAME": args.mod,
+            "IS_G2P": args.g2p,
 
             "SAVEREPLAY": False,
             "NUM_ROW": NUM_ROW,
@@ -382,15 +384,19 @@ def main(args = None):
 
         print(traffic_file)
         prefix_intersections = "NewYork" if str(args.road_net) == "16_1" else str(args.road_net)
+        run_memo = args.memo
+        if args.g2p and run_memo == "test":
+            run_memo = "test_g2p"
+            dic_traffic_env_conf_extra["FAST_COMPUTE"] = False
         dic_path_extra = {
-            "PATH_TO_MODEL": os.path.join("model", args.memo, traffic_file + "_" + time.strftime('%m_%d_%H_%M_%S', time.localtime(time.time()))),
-            "PATH_TO_WORK_DIRECTORY": os.path.join("records", args.memo, traffic_file + "_" + time.strftime('%m_%d_%H_%M_%S', time.localtime(time.time()))),
+            "PATH_TO_MODEL": os.path.join("model", run_memo, traffic_file + "_" + time.strftime('%m_%d_%H_%M_%S', time.localtime(time.time()))),
+            "PATH_TO_WORK_DIRECTORY": os.path.join("records", run_memo, traffic_file + "_" + time.strftime('%m_%d_%H_%M_%S', time.localtime(time.time()))),
             "PATH_TO_TRANSFER_MODEL":os.path.join("data/template_lsr",args.road_net,str(args.mode)),
 
             "PATH_TO_DATA": os.path.join("data", template, prefix_intersections),
             "PATH_TO_PRETRAIN_MODEL": os.path.join("model", "initial", traffic_file),
             "PATH_TO_PRETRAIN_WORK_DIRECTORY": os.path.join("records", "initial", traffic_file),
-            "PATH_TO_ERROR": os.path.join("errors", args.memo)
+            "PATH_TO_ERROR": os.path.join("errors", run_memo)
         }
 
         deploy_dic_exp_conf = merge(config.DIC_EXP_CONF, dic_exp_conf_extra)
