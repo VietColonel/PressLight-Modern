@@ -47,13 +47,11 @@ def check_run(path, total_defined):
         print(f"    - Intersection {k}: {v} vehicles cleared")
 
 if __name__ == "__main__":
-    runs = [
-        ("/home/kureiji/Study/RL/presslight-2/records/test/anon_1_4_asym_300_0.3_synthetic.json_10_18_11_51_24", 2999),
-        ("/home/kureiji/Study/RL/presslight-2/records/test_g2p/anon_1_4_asym_300_0.3_synthetic.json_10_20_04_03_41", 2999),
-        ("/home/kureiji/Study/RL/presslight-2/records/test/anon_1_4_asym_300_0.6_synthetic.json_10_18_11_51_24", 2999),
-        ("/home/kureiji/Study/RL/presslight-2/records/test_g2p/anon_1_4_asym_300_0.6_synthetic.json_10_20_04_03_41", 2999),
-        ("/home/kureiji/Study/RL/presslight-2/records/test/anon_2_2_asym_300_0.3_synthetic.json_10_19_01_49_43", 2399),
-    ]
-    for r, total in runs:
-        if os.path.exists(r):
+    base_dir = os.path.abspath(os.path.dirname(__file__))
+    
+    # Auto-discover all test and test_g2p runs
+    all_runs = sorted(glob.glob(os.path.join(base_dir, "records", "*", "*")))
+    for r in all_runs:
+        if os.path.isdir(r) and os.path.exists(os.path.join(r, "test_round")):
+            total = 2399 if "2_2" in r else 2999
             check_run(r, total)

@@ -55,10 +55,11 @@ def analyze_curve(csv_path, label):
     }
 
 def main():
-    base_dir = "/home/kureiji/Study/RL/presslight-2"
+    base_dir = os.path.abspath(os.path.dirname(__file__))
     
     # 1_4_asym 0.3 synthetic
-    baseline_1_4_03 = os.path.join(base_dir, "records/test/anon_1_4_asym_300_0.3_synthetic.json_10_18_11_51_24/metrics_log.csv")
+    b03_runs = sorted(glob.glob(os.path.join(base_dir, "records/test/anon_1_4_asym_300_0.3_synthetic*")))
+    baseline_1_4_03 = os.path.join(b03_runs[-1], "metrics_log.csv") if b03_runs else None
     
     # Find latest g2p run for 1_4_asym 0.3
     g2p_03_runs = sorted(glob.glob(os.path.join(base_dir, "records/test_g2p/anon_1_4_asym_300_0.3_synthetic*")))
@@ -69,7 +70,8 @@ def main():
     latest_g2p_06 = os.path.join(g2p_06_runs[-1], "metrics_log.csv") if g2p_06_runs else None
     
     # Baseline 1_4_asym 0.6
-    baseline_1_4_06 = os.path.join(base_dir, "records/test/anon_1_4_asym_300_0.6_synthetic.json_10_18_11_51_24/metrics_log.csv")
+    b06_runs = sorted(glob.glob(os.path.join(base_dir, "records/test/anon_1_4_asym_300_0.6_synthetic*")))
+    baseline_1_4_06 = os.path.join(b06_runs[-1], "metrics_log.csv") if b06_runs else None
 
     print("\n" + "#"*60)
     print("      BENCHMARK 1_4_asym (Volume 300, 0.3 Synthetic Flow)")

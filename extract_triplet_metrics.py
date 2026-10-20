@@ -90,21 +90,32 @@ def extract_run_metrics(run_dir, total_defined=2999):
     print(f"Extracted {len(df_out)} rounds from {os.path.basename(run_dir)}")
     return df_out
 
-def main():
-    base = "/home/kureiji/Study/RL/presslight-2"
-    runs = {
-        "b03": os.path.join(base, "records/test/anon_1_4_asym_300_0.3_synthetic.json_10_18_11_51_24"),
-        "g03": os.path.join(base, "records/test_g2p/anon_1_4_asym_300_0.3_synthetic.json_10_20_04_03_41"),
-        "b06": os.path.join(base, "records/test/anon_1_4_asym_300_0.6_synthetic.json_10_18_11_51_24"),
-        "g06": os.path.join(base, "records/test_g2p/anon_1_4_asym_300_0.6_synthetic.json_10_20_04_03_41"),
-    }
+def find_latest_run(base, memo, traffic_keyword):
+    pattern = os.path.join(base, "records", memo, f"*{traffic_keyword}*")
+    matches = sorted(glob.glob(pattern))
+    return matches[-1] if matches else None
 
-    results = {}
+def main():
+    base = os.path.abspath(os.path.dirname(__file__))
+    
+    # Auto-discover latest runs or fall back to default
+    b03 = find_latest_run(base, "test", "0.3_synthetic")
+    g03 = find_latest_run(base, "test_g2p", "0.3_synthetic")
+    b06 = find_latest_run(base, "test", "0.6_synthetic")
+    g06 = find_latest_run(base, "test_g2p", "0.6_synthetic")
+    
+    runs = {}
+    if b03: runs["b03"] = b03
+    if g03: runs["g03"] = g03
+    if b06: runs["b06"] = b06
+    if g06: runs["g06"] = g06
+
+    print("Discovered runs to process:", {k: os.path.basename(v) for k, v in runs.items()})
+
     for k, path in runs.items():
         df = extract_run_metrics(path)
         if df is not None:
-            results[k] = df
-            out_csv = f"/mnt/d/Study/RL/presslight-2/metrics_triplet_{k}.csv"
+            out_csv = os.path.join(base, f"metrics_triplet_{k}.csv")
             df.to_csv(out_csv, index=False)
             print(f"Saved {out_csv}")
 

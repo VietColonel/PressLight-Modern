@@ -6,12 +6,22 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 def main():
-    base_dir = "/mnt/d/Study/RL/presslight-2"
+    base_dir = os.path.abspath(os.path.dirname(__file__))
     
-    df_b03 = pd.read_csv(os.path.join(base_dir, "metrics_triplet_b03.csv"))
-    df_g03 = pd.read_csv(os.path.join(base_dir, "metrics_triplet_g03.csv"))
-    df_b06 = pd.read_csv(os.path.join(base_dir, "metrics_triplet_b06.csv"))
-    df_g06 = pd.read_csv(os.path.join(base_dir, "metrics_triplet_g06.csv"))
+    csv_b03 = os.path.join(base_dir, "metrics_triplet_b03.csv")
+    csv_g03 = os.path.join(base_dir, "metrics_triplet_g03.csv")
+    csv_b06 = os.path.join(base_dir, "metrics_triplet_b06.csv")
+    csv_g06 = os.path.join(base_dir, "metrics_triplet_g06.csv")
+    
+    if not (os.path.exists(csv_g03) and os.path.exists(csv_g06)):
+        print("G2P metrics CSV not found. Running extract_triplet_metrics.py first...")
+        import extract_triplet_metrics
+        extract_triplet_metrics.main()
+
+    df_b03 = pd.read_csv(csv_b03) if os.path.exists(csv_b03) else pd.read_csv(csv_g03)
+    df_g03 = pd.read_csv(csv_g03)
+    df_b06 = pd.read_csv(csv_b06) if os.path.exists(csv_b06) else pd.read_csv(csv_g06)
+    df_g06 = pd.read_csv(csv_g06)
     
     # 10-round moving averages
     w = 10
@@ -130,7 +140,7 @@ def main():
 
     plt.tight_layout(pad=2.5)
     
-    out_png = "/mnt/d/Study/RL/presslight-2/triplet_metrics_comparison.png"
+    out_png = os.path.join(base_dir, "triplet_metrics_comparison.png")
     plt.savefig(out_png, dpi=200, bbox_inches='tight')
     print("Saved triplet graph to:", out_png)
 
