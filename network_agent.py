@@ -171,17 +171,23 @@ class NetworkAgent(Agent):
     def load_network(self, file_name, file_path=None):
         if file_path == None:
             file_path = self.dic_path["PATH_TO_MODEL"]
-        self.q_network = load_model(os.path.join(file_path, "%s.h5" % file_name), custom_objects={"Selector": Selector})
+        self.q_network = load_model(os.path.join(file_path, "%s.h5" % file_name), custom_objects={"Selector": Selector}, compile=False)
+        self.q_network.compile(optimizer=RMSprop(learning_rate=self.dic_agent_conf["LEARNING_RATE"]),
+                               loss=self.dic_agent_conf["LOSS_FUNCTION"])
 
     def load_network_transfer(self, file_name, file_path=None):
         if file_path == None:
             file_path = self.dic_path["PATH_TO_TRANSFER_MODEL"]
-        self.q_network = load_model(os.path.join(file_path, "%s.h5" % file_name), custom_objects={"Selector": Selector})
+        self.q_network = load_model(os.path.join(file_path, "%s.h5" % file_name), custom_objects={"Selector": Selector}, compile=False)
+        self.q_network.compile(optimizer=RMSprop(learning_rate=self.dic_agent_conf["LEARNING_RATE"]),
+                               loss=self.dic_agent_conf["LOSS_FUNCTION"])
 
     def load_network_bar(self, file_name, file_path=None):
         if file_path == None:
             file_path = self.dic_path["PATH_TO_MODEL"]
-        self.q_network_bar = load_model(os.path.join(file_path, "%s.h5" % file_name), custom_objects={"Selector": Selector})
+        self.q_network_bar = load_model(os.path.join(file_path, "%s.h5" % file_name), custom_objects={"Selector": Selector}, compile=False)
+        self.q_network_bar.compile(optimizer=RMSprop(learning_rate=self.dic_agent_conf["LEARNING_RATE"]),
+                                   loss=self.dic_agent_conf["LOSS_FUNCTION"])
 
     def save_network(self, file_name):
         self.q_network.save(os.path.join(self.dic_path["PATH_TO_MODEL"], "%s.h5" % file_name))

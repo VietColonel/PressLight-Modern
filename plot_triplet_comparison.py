@@ -77,10 +77,11 @@ def main():
     ax_att_06.set_ylabel('Average Travel Time (s)', fontsize=11, fontweight='bold')
     ax_att_06.set_title('0.6 Flow (Dense) — Average Travel Time', fontsize=12, fontweight='bold', pad=8)
     ax_att_06.legend(loc='upper right', framealpha=0.9, facecolor='#1e293b', edgecolor='#475569', labelcolor='#e2e8f0')
-    ax_att_06.annotate('Early Epoch Artifact\n(42s ATT but 66% cars starved)', 
-                       xy=(5, df_g06['att'].iloc[5]), xytext=(25, 20),
-                       color='#fbbf24', fontsize=9, fontweight='bold',
-                       arrowprops=dict(arrowstyle="->", color='#fbbf24', lw=1.5))
+    if len(df_g06) > 5:
+        ax_att_06.annotate('Early Epoch Artifact\n(42s ATT but 66% cars starved)', 
+                           xy=(5, df_g06['att'].iloc[5]), xytext=(25, 20),
+                           color='#fbbf24', fontsize=9, fontweight='bold',
+                           arrowprops=dict(arrowstyle="->", color='#fbbf24', lw=1.5))
 
     # ================= ROW 2: COMPLETION RATE (%) =================
     # Left: 0.3 Flow Completion Rate
@@ -91,10 +92,11 @@ def main():
     ax_comp_03.plot(df_g03['round'], df_g03['comp_ma'], color=c_g2p, linewidth=2.5, label='G2P-DQN')
     ax_comp_03.set_ylabel('Completion Rate (%)', fontsize=11, fontweight='bold')
     ax_comp_03.set_title('0.3 Flow — Network Completion Rate (Higher is Better)', fontsize=12, fontweight='bold', pad=8)
-    ax_comp_03.annotate('R0: Only 35.5% completed!\n(Explains low ATT)', 
-                        xy=(0, df_g03['completion_rate'].iloc[0]), xytext=(20, 20),
-                        color='#38bdf8', fontsize=9, fontweight='bold',
-                        arrowprops=dict(arrowstyle="->", color='#38bdf8', lw=1.5))
+    if len(df_g03) > 0:
+        ax_comp_03.annotate('R0: Only 35.5% completed!\n(Explains low ATT)', 
+                            xy=(0, df_g03['completion_rate'].iloc[0]), xytext=(20, 20),
+                            color='#38bdf8', fontsize=9, fontweight='bold',
+                            arrowprops=dict(arrowstyle="->", color='#38bdf8', lw=1.5))
 
     # Right: 0.6 Flow Completion Rate
     ax_comp_06 = axes[1, 1]
@@ -104,10 +106,11 @@ def main():
     ax_comp_06.plot(df_g06['round'], df_g06['comp_ma'], color=c_g2p, linewidth=2.5, label='G2P-DQN')
     ax_comp_06.set_ylabel('Completion Rate (%)', fontsize=11, fontweight='bold')
     ax_comp_06.set_title('0.6 Flow — Network Completion Rate (Higher is Better)', fontsize=12, fontweight='bold', pad=8)
-    ax_comp_06.annotate('R0-R5: Only 33-35% completed!\nRL learns to reach 87.1%', 
-                        xy=(5, df_g06['completion_rate'].iloc[5]), xytext=(25, 20),
-                        color='#38bdf8', fontsize=9, fontweight='bold',
-                        arrowprops=dict(arrowstyle="->", color='#38bdf8', lw=1.5))
+    if len(df_g06) > 5:
+        ax_comp_06.annotate('R0-R5: Only 33-35% completed!\nRL learns to reach 87.1%', 
+                            xy=(5, df_g06['completion_rate'].iloc[5]), xytext=(25, 20),
+                            color='#38bdf8', fontsize=9, fontweight='bold',
+                            arrowprops=dict(arrowstyle="->", color='#38bdf8', lw=1.5))
 
     # ================= ROW 3: STUCK / TRAPPED CARS =================
     # Left: 0.3 Flow Stuck Vehicles
@@ -119,10 +122,11 @@ def main():
     ax_stuck_03.set_xlabel('Training Round (Episode)', fontsize=11, fontweight='bold')
     ax_stuck_03.set_ylabel('Trapped Vehicles Count', fontsize=11, fontweight='bold')
     ax_stuck_03.set_title('0.3 Flow — Trapped Vehicles (Lower is Better)', fontsize=12, fontweight='bold', pad=8)
-    ax_stuck_03.annotate('R0: ~1,930 cars trapped!\n(Starvation on side streets)', 
-                         xy=(0, df_g03['stuck'].iloc[0]), xytext=(20, -40),
-                         color='#f87171', fontsize=9, fontweight='bold',
-                         arrowprops=dict(arrowstyle="->", color='#f87171', lw=1.5))
+    if len(df_g03) > 0:
+        ax_stuck_03.annotate('R0: ~1,930 cars trapped!\n(Starvation on side streets)', 
+                             xy=(0, df_g03['stuck'].iloc[0]), xytext=(20, -40),
+                             color='#f87171', fontsize=9, fontweight='bold',
+                             arrowprops=dict(arrowstyle="->", color='#f87171', lw=1.5))
 
     # Right: 0.6 Flow Stuck Vehicles
     ax_stuck_06 = axes[2, 1]
@@ -133,10 +137,11 @@ def main():
     ax_stuck_06.set_xlabel('Training Round (Episode)', fontsize=11, fontweight='bold')
     ax_stuck_06.set_ylabel('Trapped Vehicles Count', fontsize=11, fontweight='bold')
     ax_stuck_06.set_title('0.6 Flow — Trapped Vehicles (Lower is Better)', fontsize=12, fontweight='bold', pad=8)
-    ax_stuck_06.annotate('R0-R5: ~1,940 cars trapped!\nReduced to 387 by R199', 
-                         xy=(5, df_g06['stuck'].iloc[5]), xytext=(25, -40),
-                         color='#f87171', fontsize=9, fontweight='bold',
-                         arrowprops=dict(arrowstyle="->", color='#f87171', lw=1.5))
+    if len(df_g06) > 5:
+        ax_stuck_06.annotate('R0-R5: ~1,940 cars trapped!\nReduced to 387 by R199', 
+                             xy=(5, df_g06['stuck'].iloc[5]), xytext=(25, -40),
+                             color='#f87171', fontsize=9, fontweight='bold',
+                             arrowprops=dict(arrowstyle="->", color='#f87171', lw=1.5))
 
     plt.tight_layout(pad=2.5)
     
