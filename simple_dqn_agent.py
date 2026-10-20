@@ -46,12 +46,10 @@ class SimpleDQNAgent(NetworkAgent):
         all_flatten_feature = concatenate(list_all_flatten_feature, axis=1, name="all_flatten_feature")
 
         # shared dense layer, N_LAYER
-        locals()["dense_0"] = Dense(self.dic_agent_conf["D_DENSE"], activation="relu", name="dense_0")(all_flatten_feature)
-        for i in range(1, self.dic_agent_conf["N_LAYER"]):
-            locals()["dense_%d"%i] = Dense(self.dic_agent_conf["D_DENSE"], activation="relu", name="dense_%d"%i)(locals()["dense_%d"%(i-1)])
-        #dense1 = Dense(self.dic_agent_conf["D_DENSE"], activation="relu", name="dense_1")(all_flatten_feature)
-        #dense2 = Dense(self.dic_agent_conf["D_DENSE"], activation="relu", name="dense_2")(dense1)
-        q_values = Dense(self.num_actions, activation="linear", name="q_values")(locals()["dense_%d"%(self.dic_agent_conf["N_LAYER"]-1)])
+        dense_layer = all_flatten_feature
+        for i in range(self.dic_agent_conf["N_LAYER"]):
+            dense_layer = Dense(self.dic_agent_conf["D_DENSE"], activation="relu", name="dense_%d" % i)(dense_layer)
+        q_values = Dense(self.num_actions, activation="linear", name="q_values")(dense_layer)
         network = Model(inputs=[dic_input_node[feature_name]
                                 for feature_name in self.dic_traffic_env_conf["LIST_STATE_FEATURE"]],
                         outputs=q_values)
