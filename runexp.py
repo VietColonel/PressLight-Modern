@@ -41,6 +41,7 @@ def parse_args():
     parser.add_argument("-onemodel",action="store_true", default=False)
     parser.add_argument("--visible_gpu", type=str, default="")
     parser.add_argument("--g2p", action="store_true", default=False, help="Enable G2P truncated queue pressure")
+    parser.add_argument("--traffic_file", type=str, default="", help="Run only this specific traffic file if specified")
     PRETRAIN=False
 
     return parser.parse_args()
@@ -145,6 +146,9 @@ def main(args = None):
         num_rounds = 300
     else:
         traffic_file_list = ["{0}_{1}_{2}_{3}.json".format(ENVIRONMENT, args.road_net, args.volume, args.suffix)]
+
+    if args.traffic_file:
+        traffic_file_list = [args.traffic_file]
 
     if args.rounds > 0:
         num_rounds = args.rounds
