@@ -62,6 +62,41 @@ Evaluated over 300 training rounds on `data/template_lsr/1_6`:
 
 ---
 
+## 🛠️ Installation (Modern CityFlow & Dependencies)
+
+> **Note:** CityFlow requires a Linux environment (**Ubuntu / WSL2 / Kaggle / Google Colab**). The official CityFlow repo uses an older CMake minimum version and bundled `pybind11` that fail on modern Python 3.10–3.13 / CMake 3.30+. Follow the verified steps below to build it cleanly:
+
+### 1. Install System Packages & Python Dependencies
+```bash
+sudo apt-get update && sudo apt-get install -y build-essential cmake git python3-dev
+pip install "pybind11[global]>=2.11.0" tensorflow pandas numpy matplotlib tqdm
+```
+
+### 2. Build & Install CityFlow (Modern CMake + `pybind11` v2.11.1)
+```bash
+git clone https://github.com/cityflow-project/CityFlow.git
+cd CityFlow
+
+# Fix CMake compatibility for CMake 3.30+
+sed -i 's/VERSION 3.0/VERSION 3.5/' CMakeLists.txt
+
+# Clone official pybind11 v2.11.1 and rapidjson into extern/
+rm -rf extern/pybind11 extern/rapidjson
+git clone --depth 1 -b v2.11.1 https://github.com/pybind/pybind11.git extern/pybind11
+git clone --depth 1 https://github.com/Tencent/rapidjson.git extern/rapidjson
+
+# Build and install
+pip install .
+cd ..
+```
+
+### 3. Verify Installation
+```bash
+python -c "import cityflow; print('✅ CityFlow successfully installed!')"
+```
+
+---
+
 ## 🚀 Quick Start & Usage
 
 ### 1. Run a Single New York Avenue (Recommended for Kaggle / Local)
