@@ -1,0 +1,5 @@
+Avenue,Vehicles,Rounds,FixedTime (s),MaxPressure (s),PressLight Paper (s),Our Best ATT (s),Our Best Round,Our Converged ATT (Last 10 Mean),Improvement vs Paper (%),Max Completion Rate (%)
+"8th Ave., NYC (real_1)",6831,150,432.6,412.58,223.36,48.88,116,71.46 ± 12.43,68.0%,67.55
+"9th Ave., NYC (real_2)",4090,200,469.54,370.61,149.01,42.92,196,62.05 ± 17.42,58.4%,75.23
+"10th Ave., NYC (real_3)",6134,150,347.05,392.77,161.21,64.67,98,94.73 ± 14.41,41.2%,59.72
+"11th Ave., NYC (real_4)",4567,150,368.84,224.54,140.82,45.6,149,51.29 ± 7.23,63.6%,86.12
