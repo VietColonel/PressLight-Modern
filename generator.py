@@ -34,8 +34,6 @@ class Generator:
                 intersection_id=str(i)
             )
             self.agents[i] = agent
-        print("Create intersection agent time: ", time.time()-start_time)
-
 
         self.env = DIC_ENVS[dic_traffic_env_conf["SIMULATOR_TYPE"]](
                               path_to_log = self.path_to_log,
@@ -80,22 +78,13 @@ class Generator:
 
             next_state, reward, done, _ = self.env.step(action_list,False)
 
-
-            # print("time: {0}, running_time: {1}".format(self.env.get_current_time()-self.dic_traffic_env_conf["MIN_ACTION_TIME"],
-            #                                            time.time()-step_start_time))
-
             state = next_state
             step_num += 1
 
         running_time = time.time() - running_start_time
 
         log_start_time = time.time()
-        print("start logging")
         self.env.bulk_log_multi_process()
         log_time = time.time() - log_start_time
 
-
         self.env.end_sumo()
-        print("reset_env_time: ", reset_env_time)
-        print("running_time: ", running_time)
-        print("log_time: ", log_time)

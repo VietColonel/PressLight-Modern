@@ -10,6 +10,7 @@ import threading
 from multiprocessing import Process, Pool
 from script import get_traffic_volume
 from copy import deepcopy
+import math
 
 class Intersection:
     DIC_PHASE_MAP = {
@@ -26,6 +27,11 @@ class Intersection:
         self.eng = eng
 
         self.fast_compute = dic_traffic_env_conf['FAST_COMPUTE']
+        self.is_g2p = dic_traffic_env_conf.get("IS_G2P", False)
+        self.lane_length = dic_traffic_env_conf.get("LANE_LENGTH", {})
+        min_action = dic_traffic_env_conf.get("MIN_ACTION_TIME", 10)
+        yellow_t = dic_traffic_env_conf.get("YELLOW_TIME", 5)
+        self.g2p_horizon = 11.11 * (min_action + yellow_t)
 
         # =====  intersection settings =====
         self.list_approachs = ["W", "E", "N", "S"]
@@ -410,14 +416,27 @@ class Intersection:
         lane_vid_mapping_dict = simulator_state['get_lane_vehicles']
         vid_distance_mapping_dict = simulator_state['get_vehicle_distance']
 
-        bins = np.linspace(0, 300, 4).tolist()
+        if self.is_g2p:
+            bins = np.linspace(0, self.g2p_horizon, 4).tolist()
+            for lane in self.list_entering_lanes:
+                coming_vehicle_position = []
+                vehicle_position_lane = lane_vid_mapping_dict.get(lane, [])
+                l_len = self.lane_length.get(lane, 300.0)
+                for vehicle in vehicle_position_lane:
+                    d = vid_distance_mapping_dict.get(vehicle, 0.0) if vid_distance_mapping_dict else 0.0
+                    dist_to_stop = l_len - d
+                    if dist_to_stop <= self.g2p_horizon and dist_to_stop >= 0:
+                        coming_vehicle_position.append(dist_to_stop)
+                coming_distribution.extend(self.lane_position_mapper(coming_vehicle_position, bins))
+        else:
+            bins = np.linspace(0, 300, 4).tolist()
 
-        for lane in self.list_entering_lanes:
-            coming_vehicle_position = []
-            vehicle_position_lane = lane_vid_mapping_dict[lane]
-            for vehicle in vehicle_position_lane:
-                coming_vehicle_position.append(vid_distance_mapping_dict[vehicle])
-            coming_distribution.extend(self.lane_position_mapper(coming_vehicle_position, bins))
+            for lane in self.list_entering_lanes:
+                coming_vehicle_position = []
+                vehicle_position_lane = lane_vid_mapping_dict[lane]
+                for vehicle in vehicle_position_lane:
+                    coming_vehicle_position.append(vid_distance_mapping_dict[vehicle])
+                coming_distribution.extend(self.lane_position_mapper(coming_vehicle_position, bins))
 
         return coming_distribution
 
@@ -441,8 +460,23 @@ class Intersection:
         return leaving_distribution
 
     def _get_pressure(self):
-        return [self.dic_lane_waiting_vehicle_count_current_step[lane] for lane in self.list_entering_lanes] + \
-        [-self.dic_lane_waiting_vehicle_count_current_step[lane] for lane in self.list_exiting_lanes]
+        if self.is_g2p:
+            entering_pressure = []
+            for lane in self.list_entering_lanes:
+                l_len = self.lane_length.get(lane, 300.0)
+                vehs = self.dic_lane_vehicle_current_step.get(lane, [])
+                q_plus = 0
+                for v in vehs:
+                    v_dist = self.dic_vehicle_distance_current_step.get(v, 0.0)
+                    dist_to_stop = l_len - v_dist
+                    if dist_to_stop <= self.g2p_horizon:
+                        q_plus += 1
+                entering_pressure.append(q_plus)
+            exiting_pressure = [-self.dic_lane_waiting_vehicle_count_current_step.get(lane, 0) for lane in self.list_exiting_lanes]
+            return entering_pressure + exiting_pressure
+        else:
+            return [self.dic_lane_waiting_vehicle_count_current_step[lane] for lane in self.list_entering_lanes] + \
+            [-self.dic_lane_waiting_vehicle_count_current_step[lane] for lane in self.list_exiting_lanes]
 
 
     def _get_lane_queue_length(self, list_lanes):
@@ -455,7 +489,21 @@ class Intersection:
         '''
         vehicle number for each lane
         '''
-        return [len(self.dic_lane_vehicle_current_step[lane]) for lane in list_lanes]
+        if self.is_g2p:
+            counts = []
+            for lane in list_lanes:
+                l_len = self.lane_length.get(lane, 300.0)
+                vehs = self.dic_lane_vehicle_current_step.get(lane, [])
+                q_plus = 0
+                for v in vehs:
+                    v_dist = self.dic_vehicle_distance_current_step.get(v, 0.0)
+                    dist_to_stop = l_len - v_dist
+                    if dist_to_stop <= self.g2p_horizon:
+                        q_plus += 1
+                counts.append(q_plus)
+            return counts
+        else:
+            return [len(self.dic_lane_vehicle_current_step[lane]) for lane in list_lanes]
 
 
     def _get_lane_num_vehicle_downstream(self, simulator_state):
@@ -632,7 +680,7 @@ class AnonEnv:
 
         # get new measurements
         system_state_start_time = time.time()
-        if self.dic_traffic_env_conf["FAST_COMPUTE"]:
+        if self.dic_traffic_env_conf["FAST_COMPUTE"] and not self.dic_traffic_env_conf.get("IS_G2P", False):
             self.system_states = {"get_lane_vehicles": self.eng.get_lane_vehicles(),
                               "get_lane_waiting_vehicle_count": self.eng.get_lane_waiting_vehicle_count(),
                               "get_vehicle_speed": None,
@@ -704,7 +752,7 @@ class AnonEnv:
 
         # get new measurements
         system_state_start_time = time.time()
-        if self.dic_traffic_env_conf["FAST_COMPUTE"]:
+        if self.dic_traffic_env_conf["FAST_COMPUTE"] and not self.dic_traffic_env_conf.get("IS_G2P", False):
             self.system_states = {"get_lane_vehicles": self.eng.get_lane_vehicles(),
                               "get_lane_waiting_vehicle_count": self.eng.get_lane_waiting_vehicle_count(),
                               "get_vehicle_speed": None,
@@ -821,7 +869,7 @@ class AnonEnv:
 
 
         system_state_start_time = time.time()
-        if self.dic_traffic_env_conf["FAST_COMPUTE"] or test_flag:
+        if (self.dic_traffic_env_conf["FAST_COMPUTE"] or test_flag) and not self.dic_traffic_env_conf.get("IS_G2P", False):
             self.system_states = {"get_lane_vehicles": self.eng.get_lane_vehicles(),
                               "get_lane_waiting_vehicle_count": self.eng.get_lane_waiting_vehicle_count(),
                               "get_vehicle_speed": None,
@@ -867,20 +915,27 @@ class AnonEnv:
         #self.log_phase()
 
     def load_roadnet(self, roadnetFile=None):
-        print("Start load roadnet")
-        start_time = time.time()
         if not roadnetFile:
             roadnetFile = "roadnet_1_1.json"
-        self.eng.load_roadnet(os.path.join(self.path_to_work_directory, roadnetFile))
-        print("successfully load roadnet:{0}, time: {1}".format(roadnetFile,time.time()-start_time))
+        rn_path = os.path.join(self.path_to_work_directory, roadnetFile)
+        self.eng.load_roadnet(rn_path)
+        try:
+            with open(rn_path, "r") as f:
+                rn_data = json.load(f)
+            self.lane_length = {}
+            for road in rn_data.get("roads", []):
+                p1, p2 = road["points"][0], road["points"][1]
+                length = math.sqrt((p2["x"] - p1["x"])**2 + (p2["y"] - p1["y"])**2)
+                for i in range(len(road.get("lanes", []))):
+                    self.lane_length[f"{road['id']}_{i}"] = length
+            self.dic_traffic_env_conf["LANE_LENGTH"] = self.lane_length
+        except Exception as e:
+            self.lane_length = {}
 
     def load_flow(self, flowFile=None):
-        print("Start load flowFile")
-        start_time = time.time()
         if not flowFile:
             flowFile = "flow_1_1.json"
         self.eng.load_flow(os.path.join(self.path_to_work_directory, flowFile))
-        print("successfully load flowFile: {0}, time: {1}".format(flowFile, time.time()-start_time))
 
     def _check_episode_done(self, list_state):
 
@@ -962,11 +1017,8 @@ class AnonEnv:
             start = batch
             stop = min(batch + batch_size, len(self.list_intersection))
             p = Process(target=self.batch_log, args=(start,stop))
-            print("before")
             p.start()
-            print("end")
             process_list.append(p)
-        print("before join")
 
         for t in process_list:
             t.join()
@@ -1166,7 +1218,6 @@ class AnonEnv:
         return np.sqrt(np.sum((a-b)**2))
 
     def end_sumo(self):
-        print("anon process end")
         pass
 
 if __name__ == '__main__':

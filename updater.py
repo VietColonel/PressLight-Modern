@@ -24,8 +24,6 @@ class Updater:
         self.sample_set_list = []
         self.sample_indexes = None
 
-        print("Number of agents: ", dic_traffic_env_conf['NUM_AGENTS'])
-
         for i in range(dic_traffic_env_conf['NUM_AGENTS']):
             agent_name = self.dic_exp_conf["MODEL_NAME"]
 
@@ -69,24 +67,16 @@ class Updater:
             f.write("Fail to load samples for inter {0}\n".format(i))
             f.write('traceback.format_exc():\n%s\n' % traceback.format_exc())
             f.close()
-            print('traceback.format_exc():\n%s' % traceback.format_exc())
             pass
-        if i %100 == 0:
-            print("load_sample for inter {0}".format(i))
         return sample_set
 
 
     def load_sample_for_agents(self):
-        start_time = time.time()
-        print("Start load samples at", start_time)
         for i in range(self.dic_traffic_env_conf['NUM_INTERSECTIONS']):
             sample_set = self.load_sample_with_forget(i)
             self.agents[i].prepare_Xs_Y(sample_set, self.dic_exp_conf)
 
-        print("------------------Load samples time: ", time.time()-start_time)
-
     def sample_set_to_sample_gcn_df(self,sample_set):
-        print("make results")
         samples_set_df = pd.DataFrame.from_records(sample_set,columns= ['state','action','next_state','inst_reward','reward','time','generator'])
         samples_set_df = samples_set_df.set_index(['time','generator'])
         samples_set_df['input'] = samples_set_df[['state','action','next_state','inst_reward','reward']].values.tolist()
@@ -95,7 +85,6 @@ class Updater:
 
 
     def update_network(self,i):
-        print('update agent %d'%i)
         self.agents[i].train_network(self.dic_exp_conf)
         if self.dic_traffic_env_conf["ONE_MODEL"]:
             if self.dic_exp_conf["PRETRAIN"]:
@@ -133,7 +122,8 @@ class Updater:
         if self.dic_traffic_env_conf["ONE_MODEL"]:
             self.update_network(0)
         else:
-            print("update_network_for_agents", self.dic_traffic_env_conf['NUM_AGENTS'])
+            if self.dic_exp_conf.get("VERBOSE", False):
+                print("update_network_for_agents", self.dic_traffic_env_conf['NUM_AGENTS'])
             for i in range(self.dic_traffic_env_conf['NUM_AGENTS']):
                 self.update_network(i)
 

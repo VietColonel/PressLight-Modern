@@ -38,7 +38,6 @@ class ConstructSample:
         '''
         self.logging_data_list_per_gen = []
         # load settings
-        print("Load data for system in ", folder)
         self.measure_time = self.dic_traffic_env_conf["MEASURE_TIME"]
         self.interval = self.dic_traffic_env_conf["MIN_ACTION_TIME"]
 
@@ -171,9 +170,6 @@ class ConstructSample:
         '''
         if self.samples_all_intersection[i] is None:
             self.samples_all_intersection[i] = []
-
-        if i % 100 == 0:
-            print("make reward for inter {0} in folder {1}".format(i, folder))
 
         list_samples = []
 

@@ -1,7 +1,9 @@
+import os
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+
 import config
 import copy
 from pipeline import Pipeline
-import os
 import time
 from multiprocessing import Process
 import argparse
@@ -26,6 +28,9 @@ def parse_args():
     parser.add_argument("-uniform", action="store_true",default=False)
     parser.add_argument("-jinan", action="store_true",default=False)
     parser.add_argument("-beaver", action="store_true",default=False)
+    parser.add_argument("-newyork", action="store_true",default=False)
+    parser.add_argument("--rounds", type=int, default=0)
+    parser.add_argument("--verbose", action="store_true", default=False)
 
     parser.add_argument("--mode", type=int,default=3)
 
@@ -35,6 +40,8 @@ def parse_args():
     parser.add_argument("--workers",type=int, default=8)
     parser.add_argument("-onemodel",action="store_true", default=False)
     parser.add_argument("--visible_gpu", type=str, default="")
+    parser.add_argument("--g2p", action="store_true", default=False, help="Enable G2P truncated queue pressure")
+    parser.add_argument("--traffic_file", type=str, default="", help="Run only this specific traffic file if specified")
     PRETRAIN=False
 
     return parser.parse_args()
@@ -113,37 +120,38 @@ def main(args = None):
         traffic_file_list = ["anon_1_5_700_0.6_beaver.json"]
         num_rounds = 500
         # transfer = True
+    elif args.newyork or args.road_net == "16_1":
+        args.road_net = "16_1"
+        traffic_file_list = ["anon_16_1_300_newyork_real_1.json",
+                             "anon_16_1_300_newyork_real_2.json",
+                             "anon_16_1_300_newyork_real_3.json",
+                             "anon_16_1_300_newyork_real_4.json"]
+        args.lane = 3
+        num_rounds = 200
+    elif args.road_net == '3_3':
+        traffic_file_list = [ENVIRONMENT + "_" + args.road_net + "_%d_%s_synthetic.json" % (v, r) for v in [300,500,700] for r in
+                             [0.3, 0.6]]
+        args.lane = 3
+        num_rounds = 300
     elif args.all:
         traffic_file_list = []
         # traffic_file_list = [ENVIRONMENT+"_"+road_net+"_%d_%s.json" %(v,r) for v in [300,700] for r in [0.3,0.6]]
         traffic_file_list.extend([ENVIRONMENT+"_"+args.road_net+"_%d_%s_uni.json" %(v,r) for v in [300,700] for r in [0.3,0.6]])
         num_rounds = 500
     elif args.syn:
-        # separate_test = True
-        # sparse_test = True
-        # traffic_file_list = [ENVIRONMENT + "_" + road_net + "_%d_%s_%d" % (v, r, j) for v in [500, 700] for r in
-        #                      [0.3, 0.6] for j in [1, 3]]
-        # cnt = 10800
-        traffic_file_list = [ENVIRONMENT + "_" + args.road_net + "_%d_%s_synthetic.json" % (v, r) for v in [300,700] for r in
-                             [0.3,0.6]]
-        # road_net = "3_3"
+        volumes = [args.volume] if args.volume > 0 else [300, 700]
+        traffic_file_list = [ENVIRONMENT + "_" + args.road_net + "_%d_%s_synthetic.json" % (v, r) for v in volumes for r in
+                             [0.3, 0.6]]
         args.lane = 3
         num_rounds = 300
-        # transfer = True
-    elif args.road_net == '3_3':
-        traffic_file_list = [ENVIRONMENT + "_" + args.road_net + "_%d_%s.json" % (v, r) for v in [300,500,700] for r in
-                             [0.6]]
-        args.lane = 1
-        num_rounds = 700
-    elif args.road_net == "16_1":
-        traffic_file_list = ["anon_16_1_300_newyork_real_3.json",
-                             "anon_16_1_300_newyork_real_2.json",
-                             "anon_16_1_300_newyork_real_1.json",
-                             "anon_16_1_300_newyork_real_4.json"]
-        args.lane = 3
-        num_rounds = 700
     else:
         traffic_file_list = ["{0}_{1}_{2}_{3}.json".format(ENVIRONMENT, args.road_net, args.volume, args.suffix)]
+
+    if args.traffic_file:
+        traffic_file_list = [args.traffic_file]
+
+    if args.rounds > 0:
+        num_rounds = args.rounds
 
     NUM_COL = int(args.road_net.split('_')[0])
     NUM_ROW = int(args.road_net.split('_')[1])
@@ -179,7 +187,8 @@ def main(args = None):
             "PRETRAIN_NUM_GENERATORS": 15,
 
             "AGGREGATE": False,
-            "DEBUG": False,
+            "DEBUG": args.verbose,
+            "VERBOSE": args.verbose,
             "EARLY_STOP": False,
             "SPARSE_TEST": sparse_test,
         }
@@ -206,7 +215,8 @@ def main(args = None):
             "ACTION_PATTERN": "set",
             "MEASURE_TIME": 10,
             "IF_GUI": args.gui,
-            "DEBUG": False,
+            "DEBUG": args.verbose,
+            "VERBOSE": args.verbose,
             "TOP_K_ADJACENCY": 4,
 
             "SIMULATOR_TYPE": ENVIRONMENT,
@@ -216,6 +226,7 @@ def main(args = None):
 
             "NEIGHBOR": False,
             "MODEL_NAME": args.mod,
+            "IS_G2P": args.g2p,
 
             "SAVEREPLAY": False,
             "NUM_ROW": NUM_ROW,
@@ -376,16 +387,20 @@ def main(args = None):
 
 
         print(traffic_file)
-        prefix_intersections = str(args.road_net)
+        prefix_intersections = "NewYork" if str(args.road_net) == "16_1" else str(args.road_net)
+        run_memo = args.memo
+        if args.g2p and run_memo == "test":
+            run_memo = "test_g2p"
+            dic_traffic_env_conf_extra["FAST_COMPUTE"] = False
         dic_path_extra = {
-            "PATH_TO_MODEL": os.path.join("model", args.memo, traffic_file + "_" + time.strftime('%m_%d_%H_%M_%S', time.localtime(time.time()))),
-            "PATH_TO_WORK_DIRECTORY": os.path.join("records", args.memo, traffic_file + "_" + time.strftime('%m_%d_%H_%M_%S', time.localtime(time.time()))),
+            "PATH_TO_MODEL": os.path.join("model", run_memo, traffic_file + "_" + time.strftime('%m_%d_%H_%M_%S', time.localtime(time.time()))),
+            "PATH_TO_WORK_DIRECTORY": os.path.join("records", run_memo, traffic_file + "_" + time.strftime('%m_%d_%H_%M_%S', time.localtime(time.time()))),
             "PATH_TO_TRANSFER_MODEL":os.path.join("data/template_lsr",args.road_net,str(args.mode)),
 
             "PATH_TO_DATA": os.path.join("data", template, prefix_intersections),
             "PATH_TO_PRETRAIN_MODEL": os.path.join("model", "initial", traffic_file),
             "PATH_TO_PRETRAIN_WORK_DIRECTORY": os.path.join("records", "initial", traffic_file),
-            "PATH_TO_ERROR": os.path.join("errors", args.memo)
+            "PATH_TO_ERROR": os.path.join("errors", run_memo)
         }
 
         deploy_dic_exp_conf = merge(config.DIC_EXP_CONF, dic_exp_conf_extra)
@@ -415,14 +430,9 @@ def main(args = None):
         for i in range(0, len(process_list), n_workers):
             i_max = min(len(process_list), i + n_workers)
             for j in range(i, i_max):
-                print(j)
-                print("start_traffic")
                 process_list[j].start()
-                print("after_traffic")
             for k in range(i, i_max):
-                print("traffic to join", k)
                 process_list[k].join()
-                print("traffic finish join", k)
 
 
 if __name__ == "__main__":
